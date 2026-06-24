@@ -46,15 +46,28 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+
+        System.out.println("Username = " + request.username());
+
+        User user = userRepository.findByUsername(request.username())
+                .orElse(null);
+
+        System.out.println("User Found = " + user);
+
+        if(user != null) {
+            System.out.println("Password Match = " +
+                    passwordEncoder.matches(
+                            request.password(),
+                            user.getPassword()
+                    ));
+        }
+
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.username(),
                         request.password()
                 )
         );
-
-        User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() -> new RuntimeException("User not found"));
 
         String token = jwtService.generateToken(
                 org.springframework.security.core.userdetails.User.builder()
@@ -64,6 +77,11 @@ public class AuthService {
                         .build()
         );
 
-        return new AuthResponse(token, "Bearer", user.getUsername(), user.getRole());
+        return new AuthResponse(
+                token,
+                "Bearer",
+                user.getUsername(),
+                user.getRole()
+        );
     }
 }
